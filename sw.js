@@ -1,12 +1,17 @@
 /* Service Worker: haelt die App-Huelle offline bereit.
    Uebersetzungs- und Wiktionary-Anfragen laufen immer uebers Netz
    und werden nie zwischengespeichert. */
-const CACHE = 'franz-v2';
+const CACHE = 'franz-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js',
                'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' umgeht den HTTP-Cache des Browsers. Ohne das legt ein frisch
+  // installierter Worker unter Umstaenden die alten Dateien ab, die der Browser
+  // noch vorhaelt - und die Aktualisierung kommt beim Nutzer nie an.
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
