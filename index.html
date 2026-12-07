@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Französisch · Mein Wörterbuch</title>
+<meta name="description" content="Übersetzer, der jedes nachgeschlagene Wort automatisch im eigenen Wörterbuch speichert.">
+<meta name="theme-color" content="#1b2a4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Français">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="dir" id="dirSwitch" role="group" aria-label="Übersetzungsrichtung">
+    <button type="button" class="dir-btn is-on" data-dir="de-fr">DE&nbsp;→&nbsp;FR</button>
+    <button type="button" class="dir-btn" data-dir="fr-de">FR&nbsp;→&nbsp;DE</button>
+  </div>
+  <div class="count" id="headCount" title="Einträge im Wörterbuch">–</div>
+</header>
+
+<main>
+
+<!-- ============ ÜBERSETZEN ============ -->
+<section class="view is-on" id="view-translate">
+  <form id="trForm" autocomplete="off">
+    <div class="field">
+      <textarea id="trInput" rows="2" placeholder="Wort oder Ausdruck eingeben…"
+                enterkeyhint="go" spellcheck="false" autocapitalize="none"></textarea>
+      <button class="go" id="trGo" type="submit" aria-label="Übersetzen">Übersetzen</button>
+    </div>
+  </form>
+
+  <div id="trStatus" class="status" hidden></div>
+
+  <article class="card result" id="trResult" hidden>
+    <div class="result-head">
+      <p class="source" id="resSource"></p>
+      <span class="saved" id="resSaved" hidden>gespeichert</span>
+    </div>
+    <p class="target" id="resTarget"></p>
+
+    <dl class="meta" id="resMeta" hidden></dl>
+
+    <div class="alts" id="resAlts" hidden>
+      <p class="alts-label">Andere Möglichkeiten — antippen übernimmt</p>
+      <div class="chips" id="resAltChips"></div>
+    </div>
+
+    <div class="extras">
+      <label class="inline">
+        <span>Kontext / Beispielsatz</span>
+        <input type="text" id="resContext" placeholder="Wo hast du es gelesen oder gehört?">
+      </label>
+      <label class="inline">
+        <span>Eigene Notiz</span>
+        <input type="text" id="resNotes" placeholder="Eselsbrücke, Register, Besonderheit…">
+      </label>
+    </div>
+  </article>
+
+  <p class="hint" id="recentLabel" hidden>Zuletzt nachgeschlagen</p>
+  <div id="recentList" class="list compact"></div>
+</section>
+
+<!-- ============ WÖRTERBUCH ============ -->
+<section class="view" id="view-dict">
+  <div class="toolbar">
+    <input type="search" id="dictSearch" placeholder="Im Wörterbuch suchen…" autocapitalize="none" spellcheck="false">
+    <select id="dictSort" aria-label="Sortierung">
+      <option value="new">Neueste zuerst</option>
+      <option value="old">Älteste zuerst</option>
+      <option value="often">Häufig nachgeschlagen</option>
+      <option value="az">Alphabetisch</option>
+      <option value="open">Noch nicht gelernt</option>
+    </select>
+  </div>
+  <div class="filters" id="dictFilters">
+    <button type="button" class="pill is-on" data-filter="all">Alle</button>
+    <button type="button" class="pill" data-filter="de-fr">DE→FR</button>
+    <button type="button" class="pill" data-filter="fr-de">FR→DE</button>
+  </div>
+  <p class="stats" id="dictStats"></p>
+  <div id="dictList" class="list"></div>
+</section>
+
+<!-- ============ ÜBEN ============ -->
+<section class="view" id="view-practice">
+  <div id="practiceEmpty" class="empty" hidden></div>
+
+  <div id="practiceBox" hidden>
+    <p class="stats" id="practiceStats"></p>
+    <article class="card quiz">
+      <p class="quiz-prompt" id="quizPrompt"></p>
+      <p class="quiz-answer" id="quizAnswer" hidden></p>
+      <p class="quiz-extra" id="quizExtra" hidden></p>
+      <button class="btn block" id="quizReveal" type="button">Antwort zeigen</button>
+      <div class="quiz-grade" id="quizGrade" hidden>
+        <button class="btn bad" type="button" data-grade="0">Wusste ich nicht</button>
+        <button class="btn good" type="button" data-grade="1">Gewusst</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ DATEN ============ -->
+<section class="view" id="view-data">
+  <article class="card">
+    <h2>Sichern &amp; übertragen</h2>
+    <p class="note">Dein Wörterbuch liegt nur auf diesem Gerät. Exportiere es regelmäßig — das ist deine Sicherung und gleichzeitig der Weg auf andere Geräte.</p>
+    <div class="row">
+      <button class="btn" id="expCsv" type="button">CSV exportieren</button>
+      <button class="btn" id="expAnki" type="button">Anki-Datei</button>
+      <button class="btn" id="expJson" type="button">Vollbackup (JSON)</button>
+    </div>
+    <label class="filebtn">
+      <input type="file" id="impFile" accept=".csv,.json,.txt,.tsv">
+      <span>Datei importieren (CSV oder JSON)</span>
+    </label>
+    <p class="note" id="impNote" hidden></p>
+  </article>
+
+  <article class="card">
+    <h2>Mehr Übersetzungen pro Tag</h2>
+    <p class="note">Ohne Angabe erlaubt MyMemory etwa 5.000 Wörter pro Tag, mit E-Mail-Adresse etwa 50.000. Die Adresse bleibt nur hier auf dem Gerät und steht nicht im Quellcode der Seite.</p>
+    <label class="inline">
+      <span>E-Mail für höheres Limit (optional)</span>
+      <input type="email" id="setEmail" placeholder="name@beispiel.de" autocapitalize="none" spellcheck="false">
+    </label>
+    <label class="check">
+      <input type="checkbox" id="setWikt" checked>
+      <span>Wörterbuchdaten von Wiktionary dazuladen (Genus, Aussprache, Beispiele)</span>
+    </label>
+  </article>
+
+  <article class="card">
+    <h2>Alles löschen</h2>
+    <p class="note">Entfernt jeden Eintrag auf diesem Gerät. Nicht widerrufbar — exportiere vorher.</p>
+    <button class="btn bad" id="wipe" type="button">Wörterbuch leeren</button>
+  </article>
+
+  <p class="footer">Übersetzung: <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a> · Wörterbuchdaten: <a href="https://de.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC&nbsp;BY-SA)</p>
+</section>
+
+</main>
+
+<nav class="tabs" id="tabs">
+  <button type="button" class="tab is-on" data-view="translate"><span class="ic">↹</span>Übersetzen</button>
+  <button type="button" class="tab" data-view="dict"><span class="ic">▤</span>Wörterbuch</button>
+  <button type="button" class="tab" data-view="practice"><span class="ic">◉</span>Üben<em class="badge" id="dueBadge" hidden></em></button>
+  <button type="button" class="tab" data-view="data"><span class="ic">⚙</span>Daten</button>
+</nav>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
