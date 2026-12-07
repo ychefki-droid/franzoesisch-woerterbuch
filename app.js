@@ -180,6 +180,26 @@ function parseWikt(text) {
 
 function stripNum(l) { return l.replace(/^\[[\d\s,.–-]+\]\s*/, '').trim(); }
 
+/* MyMemory uebernimmt die Grossschreibung der deutschen Eingabe ("Geduld" ->
+   "Patience"). Franzoesische Substantive werden aber kleingeschrieben. Wir
+   korrigieren nur dann, wenn es die Kleinschreibung als Eintrag im
+   franzoesischen Wiktionary wirklich gibt - Eigennamen wie "Allemagne", deren
+   Kleinform es nicht gibt, bleiben so, wie sie sind. */
+async function frLemma(word) {
+  const lower = word.toLowerCase();
+  if (lower === word) return word;
+  try {
+    const u = new URL('https://fr.wiktionary.org/w/api.php');
+    u.search = new URLSearchParams({ action: 'query', titles: lower, format: 'json', origin: '*' });
+    const r = await fetch(u);
+    if (!r.ok) return word;
+    const d = await r.json();
+    for (const pg of Object.values((d.query && d.query.pages) || {}))
+      if (!('missing' in pg)) return lower;
+  } catch (_) { /* offline: dann eben unveraendert */ }
+  return word;
+}
+
 function block(sec, label, max = 6) {
   const m = sec.match(new RegExp('^' + label + ':[ \\t]*$', 'm'));
   if (!m) return [];
@@ -261,13 +281,14 @@ async function doTranslate(ev) {
     let frWord = dir === 'fr-de' ? text : main;
     const wikt = await wiktionary(frWord);
 
-    // MyMemory liefert Einzelwoerter oft gross ("Papillon"). Wiktionary kennt die
-    // richtige Schreibweise des Lemmas - aber nur die API-Ausgabe wird korrigiert,
-    // nie die Eingabe des Nutzers.
+    // Schreibweise des franzoesischen Lemmas geradeziehen. Korrigiert wird nur die
+    // Ausgabe der API, nie die Eingabe des Nutzers.
     let target = main;
-    if (dir === 'de-fr' && wikt && wikt.title && norm(wikt.title) === norm(main) && wikt.title !== main) {
-      target = wikt.title;
-      frWord = wikt.title;
+    if (dir === 'de-fr' && !/\s/.test(main) && /^[A-ZÀ-Þ]/.test(main)) {
+      const lemma = (wikt && wikt.title && norm(wikt.title) === norm(main))
+        ? wikt.title              // Wiktionary-DE kennt das Wort: dessen Schreibweise gilt
+        : await frLemma(main);    // sonst im franzoesischen Wiktionary nachsehen
+      if (lemma !== main) { target = lemma; frWord = lemma; }
     }
 
     const { entry, neu } = await remember({ source: text, target, dir, alts, wikt });

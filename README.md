@@ -58,6 +58,11 @@ nicht, also exportiere gelegentlich über „Daten → CSV exportieren“.
   (`ausgerechnet` → `calculé`). Jeder Eintrag ist deshalb bearbeitbar.
 * MyMemory erlaubt rund 5.000 Wörter pro Tag, mit hinterlegter E-Mail-Adresse
   etwa 50.000. Die Adresse bleibt im Gerät und steht nicht im Quelltext.
+* Französische Substantive werden automatisch kleingeschrieben, wenn es das Wort
+  klein im französischen Wiktionary gibt — MyMemory übernimmt sonst einfach die
+  Großschreibung des deutschen Worts. Eigennamen wie `Allemagne` bleiben deshalb
+  erhalten, `Paris` dagegen nicht, weil `paris` (Wetten) ebenfalls existiert.
+  Jeder Eintrag ist bearbeitbar.
 * Die Wiktionary-Auswertung ist eine Textanalyse des Artikels — bei gängigen
   Wörtern gut, bei Fachbegriffen lückenhaft.
 * Beugungsformen werden nicht auf die Grundform zurückgeführt: `suis` und `être`
