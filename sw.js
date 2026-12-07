@@ -1,7 +1,7 @@
-/* Service Worker: hält die App-Hülle offline bereit.
-   Übersetzungs- und Wiktionary-Anfragen laufen immer übers Netz
+/* Service Worker: haelt die App-Huelle offline bereit.
+   Uebersetzungs- und Wiktionary-Anfragen laufen immer uebers Netz
    und werden nie zwischengespeichert. */
-const CACHE = 'franz-v1';
+const CACHE = 'franz-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js',
                'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
@@ -18,16 +18,32 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== location.origin) return;          // APIs: direkt ans Netz
+  if (new URL(req.url).origin !== location.origin) return;     // APIs: direkt ans Netz
 
+  // Seitenaufruf: erst das Netz fragen, damit Aktualisierungen sofort ankommen.
+  if (req.mode === 'navigate') {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) cache.put('index.html', res.clone());
+        return res;
+      } catch (_) {
+        return (await cache.match(req)) || (await cache.match('index.html')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Dateien: aus dem Cache ausliefern und im Hintergrund auffrischen.
+  // Kein ignoreSearch - sonst beantwortet der Cache auch "app.js?v=2" mit der alten Fassung.
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(req, { ignoreSearch: true });
+    const hit = await cache.match(req);
     const net = fetch(req).then(res => {
       if (res && res.ok) cache.put(req, res.clone());
       return res;
     }).catch(() => null);
-    return hit || (await net) || cache.match('index.html');
+    return hit || (await net) || Response.error();
   })());
 });
